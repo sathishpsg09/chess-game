@@ -14,6 +14,7 @@ export default function AnalysisBoardPage() {
   const [allowDragging, setAllowDragging] = useState(true);
   const [moveHistory, setMoveHistory] = useState<string[]>([]);
   const [boardDesign, setBoardDesign] = useState("default");
+  const [illegalMoveMsg, setIllegalMoveMsg] = useState("");
 
   // --- Engine Analysis State ---
   const [positionEvaluation, setPositionEvaluation] = useState(0);
@@ -97,16 +98,25 @@ export default function AnalysisBoardPage() {
 
     const gameCopy = new Chess(position);
 
-    const move = gameCopy.move({
-      from: sourceSquare,
-      to: targetSquare,
-      promotion: "q",
-    });
+    let move;
+    try {
+      move = gameCopy.move({
+        from: sourceSquare,
+        to: targetSquare,
+        promotion: "q",
+      });
+    } catch (error) {
+      setIllegalMoveMsg("Illegal move");
 
-    if (!move) {
-      console.error("Invalid move attempted");
       return false;
     }
+
+    if (!move) {
+      // console.error("Invalid move attempted");   // <-- remove or leave commented
+      setIllegalMoveMsg("Illegal move");
+      return false;
+    }
+    setIllegalMoveMsg("");   // clear previous message
 
     chessGameRef.current = gameCopy;
     setPossibleMate("");
@@ -125,7 +135,7 @@ export default function AnalysisBoardPage() {
     piece: string;
     sourceSquare: Square;
   }) {
-    const turn = chessGameRef.current.turn();
+        const turn = chessGameRef.current.turn();
     if (
       (turn === "w" && whiteMode !== "player") ||
       (turn === "b" && blackMode !== "player")
@@ -229,7 +239,6 @@ export default function AnalysisBoardPage() {
   };
 
   return (
-    
     <div className="max-w-7xl mx-auto p-4 md:p-8 font-sans">
       <div className="flex flex-col md:flex-row gap-6">
         {/* Main Content: Chessboard */}
@@ -244,8 +253,10 @@ export default function AnalysisBoardPage() {
                 onPieceDrop: handlePieceDrop,
                 boardOrientation: "white",
                 allowDragging,
-                darkSquareStyle: (boardThemes as any)[boardDesign].darkSquareStyle,
-                lightSquareStyle: (boardThemes as any)[boardDesign].lightSquareStyle,
+                darkSquareStyle: (boardThemes as any)[boardDesign]
+                  .darkSquareStyle,
+                lightSquareStyle: (boardThemes as any)[boardDesign]
+                  .lightSquareStyle,
                 arrows,
               }}
             />
@@ -354,6 +365,9 @@ export default function AnalysisBoardPage() {
                 <option value="blue">Blue</option>
               </select>
             </div>
+            {illegalMoveMsg && (
+  <div className="text-red-600 text-sm font-semibold mb-2">{illegalMoveMsg}</div>
+)}
 
             {/* FEN Input and Board Actions */}
             <div className="space-y-2">
