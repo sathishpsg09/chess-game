@@ -91,8 +91,17 @@ export default function AnalysisBoardPage() {
       return false;
     }
     const gameCopy = new Chess(position);
-    const move = gameCopy.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
-    if (move === null) return false;
+    try {
+      gameCopy.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
+    } catch (error) {
+      console.error('Invalid move:', error);
+      return false;
+    }
+    // const move = gameCopy.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
+    if (!gameCopy) {
+      console.error('Invalid move attempted');
+      return false;
+    }
     chessGameRef.current = gameCopy;
     setPossibleMate('');
     setPosition(gameCopy.fen());
