@@ -12,6 +12,7 @@ export default function AnalysisBoardPage() {
   const [position, setPosition] = useState(chessGameRef.current.fen());
   const [fenInput, setFenInput] = useState(position);
   const [allowDragging, setAllowDragging] = useState(true);
+  const [moveHistory, setMoveHistory] = useState<string[]>([]);
 
   // --- Engine Analysis State ---
   const [positionEvaluation, setPositionEvaluation] = useState(0);
@@ -50,24 +51,26 @@ export default function AnalysisBoardPage() {
   }
 
   // --- Handle changing the board position (FEN) ---
-  const handleSetFen = () => {
-    if (!engine) return;
-    try {
-      const newGame = new Chess(fenInput);
-      chessGameRef.current = newGame;
-      const newFen = newGame.fen();
-      setPosition(newFen);
-      setFenInput(newFen);
-      engine.stop();
-      setBestLine('');
-      setPositionEvaluation(0);
-      setDepth(0);
-      setPossibleMate('');
-    } catch (error) {
-      console.error('Invalid FEN string:', error);
-      setFenInput(position);
-    }
-  };
+const handleSetFen = () => {
+  if (!engine) return;
+  try {
+    const newGame = new Chess(fenInput);
+    chessGameRef.current = newGame;
+    const newFen = newGame.fen();
+    setPosition(newFen);
+    setMoveHistory(newGame.history());  // Replace history with full moves from the FEN
+    setFenInput(newFen);
+    engine.stop();
+    setBestLine('');
+    setPositionEvaluation(0);
+    setDepth(0);
+    setPossibleMate('');
+  } catch (error) {
+    console.error('Invalid FEN string:', error);
+    setFenInput(position);
+  }
+};
+
 
   // --- Reset the board to the starting position ---
   const handleReset = () => {
@@ -76,6 +79,7 @@ export default function AnalysisBoardPage() {
     chessGameRef.current.reset();
     const newFen = chessGameRef.current.fen();
     setPosition(newFen);
+    setMoveHistory([]);
     setFenInput(newFen);
     setBestLine('');
     setPositionEvaluation(0);
@@ -90,25 +94,25 @@ export default function AnalysisBoardPage() {
         (turn === 'b' && blackMode !== 'player')) {
       return false;
     }
+
     const gameCopy = new Chess(position);
-    try {
-      gameCopy.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
-    } catch (error) {
-      console.error('Invalid move:', error);
-      return false;
-    }
-    // const move = gameCopy.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
-    if (!gameCopy) {
+
+    const move = gameCopy.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
+
+    if (!move) {
       console.error('Invalid move attempted');
       return false;
     }
+
     chessGameRef.current = gameCopy;
     setPossibleMate('');
     setPosition(gameCopy.fen());
+    setMoveHistory(prev => [...prev, move.san]);
     engine && engine.stop();
     setBestLine('');
     return true;
-  };
+};
+
 
   // --- react-chessboard allowDrag Option: only allow for player's turn ---
   function allowDrag({ piece, sourceSquare }: { piece: string, sourceSquare: Square }) {
@@ -153,6 +157,7 @@ export default function AnalysisBoardPage() {
             setPossibleMate('');
             setPosition(chessGameRef.current.fen());
             setBestLine('');
+            setMoveHistory(prev => [...prev, move.san]); // <-- add this line
           }
         }
       });
@@ -191,8 +196,11 @@ export default function AnalysisBoardPage() {
 
   // --- Render ---
   return (
-    <div className="max-w-xl mx-auto p-4">
+  <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
+    {/* Left side: Chessboard and controls */}
+    <div className="max-w-xl mx-auto p-4" style={{ flex: '1 1 auto' }}>
       <h2 className="text-xl font-bold mb-4">Chess Analysis Board</h2>
+
       {/* Player/Engine selection */}
       <div className="flex gap-4 mb-2">
         <div>
@@ -220,33 +228,24 @@ export default function AnalysisBoardPage() {
       </div>
 
       {/* Chessboard */}
-      {/* <Chessboard
-        position={position}
-        onPieceDrop={handlePieceDrop}
-        animationDuration={200}
-        arrows={arrows}
-        boardWidth={400}
-        boardOrientation="white"
-        allowDrag={allowDrag}
-      /> */}
       <Chessboard
-          options={{
-            position,
-            onPieceDrop: handlePieceDrop,
-            boardOrientation: 'white',
-            allowDragging,
-            // Custom styles for dark/light squares
-            darkSquareStyle: { backgroundColor: '#759454' },
-            lightSquareStyle: { backgroundColor: '#ebebd0' },
-            arrows,
-          }}
-        />
-      {/* Info Section*/}
+        options={{
+          position,
+          onPieceDrop: handlePieceDrop,
+          boardOrientation: 'white',
+          allowDragging,
+          darkSquareStyle: { backgroundColor: '#759454' },
+          lightSquareStyle: { backgroundColor: '#ebebd0' },
+          arrows,
+        }}
+      />
+
+      {/* Info Section */}
       <div className="my-4 space-y-1">
         <div>
           <span className="font-medium">Evaluation:</span>{' '}
           {possibleMate ? `#${possibleMate}` : positionEvaluation.toFixed(2)}
-          {'  '}
+          {'  '}
           <span className="text-xs text-gray-500 ml-2">Depth: {depth}</span>
         </div>
         <div>
@@ -284,5 +283,25 @@ export default function AnalysisBoardPage() {
         The green arrow shows Stockfish's suggested move.
       </p>
     </div>
-  );
+
+    {/* Right side: Move history */}
+    <div style={{ width: '220px', background: '#f4f4f4', borderRadius: '8px', padding: '10px' }}>
+      <h3 style={{ marginTop: 0, marginBottom: '10px', fontSize: '1rem' }}>Move History</h3>
+      <ol style={{ paddingLeft: '20px', fontSize: '0.95rem' }}>
+        {moveHistory.length === 0 && <li style={{ color: '#888' }}>No moves yet</li>}
+        {Array.from({ length: Math.ceil(moveHistory.length / 2) }).map((_, i) => {
+          const whiteMove = moveHistory[i * 2];
+          const blackMove = moveHistory[i * 2 + 1];
+          return (
+            <li key={i} style={{ marginBottom: '0.25rem' }}>
+              <strong>{i + 1}.</strong>{' '}
+              <span style={{ marginRight: '1rem' }}>{whiteMove}</span>
+              <span>{blackMove || ''}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  </div>
+);
 }
