@@ -13,6 +13,7 @@ export default function AnalysisBoardPage() {
   const [fenInput, setFenInput] = useState(position);
   const [allowDragging, setAllowDragging] = useState(true);
   const [moveHistory, setMoveHistory] = useState<string[]>([]);
+  const [boardDesign, setBoardDesign] = useState("default");
 
   // --- Engine Analysis State ---
   const [positionEvaluation, setPositionEvaluation] = useState(0);
@@ -212,7 +213,23 @@ export default function AnalysisBoardPage() {
     return onPieceDrop(sourceSquare as Square, targetSquare as Square);
   };
 
+  const boardThemes = {
+    default: {
+      darkSquareStyle: { backgroundColor: "#759454" },
+      lightSquareStyle: { backgroundColor: "#ebebd0" },
+    },
+    green: {
+      darkSquareStyle: { backgroundColor: "#3f704d" },
+      lightSquareStyle: { backgroundColor: "#f0fff0" },
+    },
+    blue: {
+      darkSquareStyle: { backgroundColor: "#355c7d" },
+      lightSquareStyle: { backgroundColor: "#b6c6e1" },
+    },
+  };
+
   return (
+    
     <div className="max-w-7xl mx-auto p-4 md:p-8 font-sans">
       <div className="flex flex-col md:flex-row gap-6">
         {/* Main Content: Chessboard */}
@@ -227,8 +244,8 @@ export default function AnalysisBoardPage() {
                 onPieceDrop: handlePieceDrop,
                 boardOrientation: "white",
                 allowDragging,
-                darkSquareStyle: { backgroundColor: "#759454" },
-                lightSquareStyle: { backgroundColor: "#ebebd0" },
+                darkSquareStyle: (boardThemes as any)[boardDesign].darkSquareStyle,
+                lightSquareStyle: (boardThemes as any)[boardDesign].lightSquareStyle,
                 arrows,
               }}
             />
@@ -321,6 +338,21 @@ export default function AnalysisBoardPage() {
                   <option value="engine">Engine</option>
                 </select>
               </div>
+            </div>
+            {/* Board Design Selection */}
+            <div className="mb-3">
+              <label className="block text-sm font-medium mb-1">
+                Board Design
+              </label>
+              <select
+                value={boardDesign}
+                onChange={(e) => setBoardDesign(e.target.value)}
+                className="w-full bg-gray-200 dark:bg-gray-700 p-2 rounded border border-gray-300 dark:border-gray-600 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="default">Default</option>
+                <option value="green">Green</option>
+                <option value="blue">Blue</option>
+              </select>
             </div>
 
             {/* FEN Input and Board Actions */}
