@@ -15,6 +15,7 @@ export default function AnalysisBoardPage() {
   const [moveHistory, setMoveHistory] = useState<string[]>([]);
   const [boardDesign, setBoardDesign] = useState("default");
   const [illegalMoveMsg, setIllegalMoveMsg] = useState("");
+  const [showEngineArrows, setShowEngineArrows] = useState(true); // default is on
 
   // --- Engine Analysis State ---
   const [positionEvaluation, setPositionEvaluation] = useState(0);
@@ -116,7 +117,7 @@ export default function AnalysisBoardPage() {
       setIllegalMoveMsg("Illegal move");
       return false;
     }
-    setIllegalMoveMsg("");   // clear previous message
+    setIllegalMoveMsg(""); // clear previous message
 
     chessGameRef.current = gameCopy;
     setPossibleMate("");
@@ -135,7 +136,7 @@ export default function AnalysisBoardPage() {
     piece: string;
     sourceSquare: Square;
   }) {
-        const turn = chessGameRef.current.turn();
+    const turn = chessGameRef.current.turn();
     if (
       (turn === "w" && whiteMode !== "player") ||
       (turn === "b" && blackMode !== "player")
@@ -202,15 +203,16 @@ export default function AnalysisBoardPage() {
 
   // --- Prepare the best move arrow for Chessboard visualization ---
   const bestMove = bestLine?.split(" ")?.[0];
-  const arrows = bestMove
-    ? [
-        {
-          startSquare: bestMove.substring(0, 2) as Square,
-          endSquare: bestMove.substring(2, 4) as Square,
-          color: "rgb(0, 200, 0)",
-        },
-      ]
-    : [];
+  const arrows =
+    showEngineArrows && bestMove
+      ? [
+          {
+            startSquare: bestMove.substring(0, 2) as Square,
+            endSquare: bestMove.substring(2, 4) as Square,
+            color: "rgb(0, 200, 0)",
+          },
+        ]
+      : [];
 
   // --- Helper for react-chessboard onPieceDrop signature ---
   const handlePieceDrop = ({
@@ -237,6 +239,24 @@ export default function AnalysisBoardPage() {
       lightSquareStyle: { backgroundColor: "#b6c6e1" },
     },
   };
+  function getGameStatus() {
+    const game = chessGameRef.current;
+    if (game.isGameOver()) {
+      if (game.isCheckmate()) {
+        return (
+          "Checkmate! " + (game.turn() === "w" ? "Black" : "White") + " wins!"
+        );
+      } else if (game.isStalemate()) {
+        return "Stalemate! Draw.";
+      } else if (game.isDraw()) {
+        return "Draw!";
+      }
+      return "Game over!";
+    } else if (game.inCheck()) {
+      return (game.turn() === "w" ? "White" : "Black") + " is in check.";
+    }
+    return (game.turn() === "w" ? "White" : "Black") + " to move.";
+  }
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-8 font-sans">
@@ -365,9 +385,23 @@ export default function AnalysisBoardPage() {
                 <option value="blue">Blue</option>
               </select>
             </div>
+            <label className="flex items-center gap-2 mt-2">
+              <input
+                type="checkbox"
+                checked={showEngineArrows}
+                onChange={() => setShowEngineArrows((v) => !v)}
+              />
+              Show engine suggestion arrows
+            </label>
             {illegalMoveMsg && (
-  <div className="text-red-600 text-sm font-semibold mb-2">{illegalMoveMsg}</div>
-)}
+              <div className="text-red-600 text-sm font-semibold mb-2">
+                {illegalMoveMsg}
+              </div>
+            )}
+            <div className="mb-2 p-2 font-bold bg-gray-100 dark:bg-gray-800 rounded">
+              {getGameStatus()}
+            </div>
+            
 
             {/* FEN Input and Board Actions */}
             <div className="space-y-2">
